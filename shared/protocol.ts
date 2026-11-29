@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { isBinding, isCall } from "./expr";
 import { setAt, type Json } from "./pointer";
 import { compileSafePattern } from "./regex-safety";
+import { timelineItems } from "./timeline-items";
 
 export const BASIC_CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
 export const EXTENDED_CATALOG_ID = "urn:paseo:a2ui:catalog:extended:v1";
@@ -193,6 +195,11 @@ function checkStructure(surface: SurfaceSnapshot): string[] {
     if (component.component === "DataTable" && surface.catalogId === EXTENDED_CATALOG_ID) {
       if (component.columns === undefined || component.rows === undefined) {
         warnings.push(`${s}: DataTable "${component.id}" requires columns and rows.`);
+      }
+    } else if (component.component === "Timeline" && surface.catalogId === EXTENDED_CATALOG_ID) {
+      const { items } = component;
+      if (!isBinding(items) && !isCall(items) && !timelineItems.safeParse(items).success) {
+        warnings.push(`${s}: Timeline "${component.id}" requires a list of events with titles.`);
       }
     } else if (!KNOWN_COMPONENTS.has(component.component)) {
       warnings.push(`${s}: component "${component.id}" has unknown type "${component.component}".`);

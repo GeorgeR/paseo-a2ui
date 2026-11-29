@@ -19,6 +19,7 @@ import { EXTENDED_CATALOG_ID, type A2uiComponent } from "../shared/protocol";
 import { TextColorContext, TriggerContext, useSurface } from "./context";
 import { ICONS, svgFromPath } from "./icons";
 import { DataTable } from "./data-table";
+import { Timeline } from "./timeline";
 
 const MAX_DEPTH = 32;
 
@@ -776,4 +777,5 @@ const IMPLEMENTATIONS: Record<string, (props: ImplProps) => ReactNode> = {
 
 const EXTENDED_IMPLEMENTATIONS: Record<string, (props: ImplProps) => ReactNode> = {
   DataTable,
+  Timeline,
 };

@@ -13,6 +13,17 @@ it("accepts DataTable alongside basic widgets on an extended surface", () => {
   expect(applyMessages(new Map(), [{ createSurface }]).warnings).toHaveLength(1);
 });
 
+it("accepts literal and bound Timeline items on extended surfaces and warns about malformed entries", () => {
+  const items = [{ title: "Build passed", time: "09:30", status: "Complete", icon: "check" }];
+  const warningsFor = (timeline: A2uiComponent, catalogId?: string) =>
+    applyMessages(new Map(), [{ createSurface: { surfaceId: "events", catalogId, components: [timeline], dataModel: { items } } }]).warnings;
+  const timeline: A2uiComponent = { id: "root", component: "Timeline", items };
+  expect(warningsFor(timeline, EXTENDED_CATALOG_ID)).toEqual([]);
+  expect(warningsFor({ ...timeline, items: { "@path": "/items" } }, EXTENDED_CATALOG_ID)).toEqual([]);
+  expect(warningsFor({ ...timeline, items: [{ time: "09:30" }] }, EXTENDED_CATALOG_ID)[0]).toContain("requires a list of events with titles");
+  expect(warningsFor(timeline)[0]).toContain('unknown type "Timeline"');
+});
+
 const data = {
   user: { name: "Ada", email: "ada@example.com" },
   items: [{ title: "One", price: 1234.5 }, { title: "Two", price: 2 }],

@@ -33,6 +33,7 @@ Functions: required email regex length numeric and or not formatString formatNum
 
 Set createSurface.catalogId to "${EXTENDED_CATALOG_ID}" to use the basic components together with:
 - DataTable {columns: [{key, label, align?: left|center|right}], rows: [{key: cell, ...}], title?, searchable?, pageSize?}. Columns and rows accept data bindings. Text, numbers and booleans render as cells. Press column headers to sort.
+- Timeline {items: [{title, time?, description?, status?, icon?}]}. Vertical events in the given order. Event fields are strings. Bind the whole items array with {"@path": "/events"}. Icon names can use basic A2UI or Lucide names.
 
 Inputs write to the data model locally; nothing is sent until the user presses a Button with an event action. You then receive a user message containing an <a2ui-action> JSON block with the event name, surfaceId, sourceComponentId and resolved context (plus the whole data model when the surface has sendDataModel: true). Put every input you need into the action context or set sendDataModel.
 
