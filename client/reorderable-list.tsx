@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import type { Json } from "../shared/pointer";
 import { useSurface } from "./context";
-import { dropIndex } from "./list-order";
+import { clampDragOffset, dropIndex, type RowBounds } from "./list-order";
 
 interface Props {
   items: Json[];
@@ -13,7 +13,7 @@ interface Props {
 
 export function ReorderableList({ items, onReorder, renderItem }: Props) {
   const { theme } = useSurface();
-  const centers = useRef<(number | undefined)[]>([]);
+  const bounds = useRef<(RowBounds | undefined)[]>([]);
   const gesture = useRef<{ index: number; pageY: number; items: Json[] } | null>(null);
   const [preview, setPreview] = useState<{ index: number; offset: number; target: number } | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -28,10 +28,6 @@ export function ReorderableList({ items, onReorder, renderItem }: Props) {
     setAnnouncement(`Item moved to position ${to + 1} of ${items.length}`);
   }
 
-  function target(index: number, offset: number) {
-    return dropIndex(centers.current.slice(0, items.length), index, offset);
-  }
-
   function cancel() {
     gesture.current = null;
     setPreview(null);
@@ -43,7 +39,7 @@ export function ReorderableList({ items, onReorder, renderItem }: Props) {
         <View
           key={index}
           onLayout={({ nativeEvent: { layout } }) => {
-            centers.current[index] = layout.y + layout.height / 2;
+            bounds.current[index] = { top: layout.y, bottom: layout.y + layout.height };
           }}
           style={{
             flexDirection: "row",
@@ -66,17 +62,28 @@ export function ReorderableList({ items, onReorder, renderItem }: Props) {
             onResponderGrant={({ nativeEvent }) => {
               gesture.current = { index, pageY: nativeEvent.pageY, items };
               setPreview({ index, offset: 0, target: index });
+              // Keep the parent native scroll view from intercepting the drag on Android.
+              return true;
             }}
+            onResponderTerminationRequest={() => gesture.current?.index !== index}
             onResponderMove={({ nativeEvent }) => {
               const active = gesture.current;
               if (active?.items !== items) return cancel();
               const offset = nativeEvent.pageY - active.pageY;
-              setPreview({ index, offset, target: target(index, offset) });
+              const rows = bounds.current.slice(0, items.length);
+              setPreview({
+                index,
+                offset: clampDragOffset(rows, index, offset),
+                target: dropIndex(rows, index, offset),
+              });
             }}
             onResponderRelease={({ nativeEvent }) => {
               const active = gesture.current;
               cancel();
-              if (active?.items === items) move(index, target(index, nativeEvent.pageY - active.pageY));
+              if (active?.items === items) {
+                const rows = bounds.current.slice(0, items.length);
+                move(index, dropIndex(rows, index, nativeEvent.pageY - active.pageY));
+              }
             }}
             onResponderTerminate={cancel}
             style={{
@@ -84,10 +91,12 @@ export function ReorderableList({ items, onReorder, renderItem }: Props) {
               height: 44,
               alignItems: "center",
               justifyContent: "center",
-              ...(Platform.OS === "web" && { touchAction: "none", userSelect: "none" as const }),
+              ...(Platform.OS === "web" && items.length > 1 && { touchAction: "none", userSelect: "none" as const }),
             }}
           >
-            <Icon name="GripVertical" size={18} color={theme.colors.foregroundMuted} />
+            <View pointerEvents="none">
+              <Icon name="GripVertical" size={18} color={theme.colors.foregroundMuted} />
+            </View>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>{renderItem(index)}</View>
           <View style={{ flexDirection: "row" }}>

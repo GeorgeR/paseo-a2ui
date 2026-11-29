@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { isRenderToolName, transformRenderToolCall } from "./client/transform";
-import { dropIndex } from "./client/list-order";
+import { clampDragOffset, dropIndex } from "./client/list-order";
 import { visibleTableRows } from "./shared/data-table";
 import { materialise, rebase, withEdit, type LocalData } from "./shared/local-data";
 
 it("uses measured row centers for drag targets in both directions", () => {
-  const centers = [22, 82, 173];
-  expect(dropIndex(centers, 0, 59)).toBe(0);
-  expect(dropIndex(centers, 0, 60)).toBe(1);
-  expect(dropIndex(centers, 2, -200)).toBe(0);
-  expect(dropIndex([22, undefined, 173], 0, 200)).toBe(0);
+  const rows = [{ top: 0, bottom: 44 }, { top: 52, bottom: 112 }, { top: 120, bottom: 226 }];
+  expect(dropIndex(rows, 0, 59)).toBe(0);
+  expect(dropIndex(rows, 0, 60)).toBe(1);
+  expect(dropIndex(rows, 2, -200)).toBe(0);
+  expect(dropIndex([rows[0], undefined, rows[2]], 0, 200)).toBe(0);
+});
+
+it("keeps the dragged row inside the list even when rows differ in height", () => {
+  const rows = [{ top: 0, bottom: 44 }, { top: 52, bottom: 148 }, { top: 156, bottom: 200 }];
+  expect(clampDragOffset(rows, 1, 150)).toBe(52);
+  expect(clampDragOffset(rows, 1, -150)).toBe(-52);
+  expect(clampDragOffset(rows, 1, 20)).toBe(20);
+  expect(clampDragOffset([rows[0], undefined], 0, 20)).toBe(0);
 });
 
 it("filters visible columns and sorts numeric cells without changing the source order", () => {
