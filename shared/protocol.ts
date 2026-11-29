@@ -3,6 +3,7 @@ import { setAt, type Json } from "./pointer";
 import { compileSafePattern } from "./regex-safety";
 
 export const BASIC_CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
+export const EXTENDED_CATALOG_ID = "urn:paseo:a2ui:catalog:extended:v1";
 
 export const TIMELINE_KIND = "a2ui-surface";
 export const TIMELINE_VERSION = 1;
@@ -189,7 +190,15 @@ function checkStructure(surface: SurfaceSnapshot): string[] {
     warnings.push(`${s}: no component with id "root" yet, so nothing renders.`);
   }
   for (const component of Object.values(surface.components)) {
-    if (!KNOWN_COMPONENTS.has(component.component)) {
+    if (component.component === "ReorderableList" && surface.catalogId === EXTENDED_CATALOG_ID) {
+      if (!listTemplateSchema.safeParse(component.children).success) {
+        warnings.push(`${s}: ReorderableList "${component.id}" requires children with a componentId and data path.`);
+      }
+    } else if (component.component === "DataTable" && surface.catalogId === EXTENDED_CATALOG_ID) {
+      if (component.columns === undefined || component.rows === undefined) {
+        warnings.push(`${s}: DataTable "${component.id}" requires columns and rows.`);
+      }
+    } else if (!KNOWN_COMPONENTS.has(component.component)) {
       warnings.push(`${s}: component "${component.id}" has unknown type "${component.component}".`);
     }
     if (component.component === "Slider" && typeof component.steps === "number") {
@@ -217,6 +226,8 @@ function checkStructure(surface: SurfaceSnapshot): string[] {
   }
   return warnings;
 }
+
+export const listTemplateSchema = z.object({ componentId: z.string().min(1), path: z.string().min(1) });
 
 /** Literal patterns of every `regex` call anywhere inside a component. */
 function regexPatterns(value: unknown, found: string[] = []): string[] {
