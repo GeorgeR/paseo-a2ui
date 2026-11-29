@@ -3,16 +3,14 @@ import { evaluateChecks, interpolate, resolve, resolveContext, toBool } from "./
 import { getAt, joinPath, setAt } from "./shared/pointer";
 import { applyMessages, EXTENDED_CATALOG_ID, formatActionPrompt, messageSchema, summariseContext, type A2uiComponent, type SurfaceSnapshot } from "./shared/protocol";
 
-it("accepts the extended widgets alongside basic widgets on an extended surface", () => {
+it("accepts DataTable alongside basic widgets on an extended surface", () => {
   const components: A2uiComponent[] = [
-    { id: "root", component: "Column", children: ["list", "table"] },
-    { id: "list", component: "ReorderableList", children: { componentId: "item", path: "/items" } },
-    { id: "item", component: "Text", text: { "@path": "name" } },
+    { id: "root", component: "Column", children: ["table"] },
     { id: "table", component: "DataTable", columns: [{ key: "name", label: "Name" }], rows: { "@path": "/items" } },
   ];
   const createSurface = { surfaceId: "example", components, dataModel: { items: [{ name: "Ada" }] } };
   expect(applyMessages(new Map(), [{ createSurface: { ...createSurface, catalogId: EXTENDED_CATALOG_ID } }]).warnings).toEqual([]);
-  expect(applyMessages(new Map(), [{ createSurface }]).warnings).toHaveLength(2);
+  expect(applyMessages(new Map(), [{ createSurface }]).warnings).toHaveLength(1);
 });
 
 const data = {

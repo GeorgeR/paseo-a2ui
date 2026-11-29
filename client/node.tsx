@@ -14,11 +14,10 @@ import {
   type ViewStyle,
 } from "react-native";
 import { evaluateChecks, toBool, toText, tryResolve, type EvalScope } from "../shared/expr";
-import { getAt, joinPath, type Json } from "../shared/pointer";
-import { EXTENDED_CATALOG_ID, listTemplateSchema, type A2uiComponent } from "../shared/protocol";
+import { getAt, joinPath } from "../shared/pointer";
+import { EXTENDED_CATALOG_ID, type A2uiComponent } from "../shared/protocol";
 import { TextColorContext, TriggerContext, useSurface } from "./context";
 import { ICONS, svgFromPath } from "./icons";
-import { ReorderableList } from "./reorderable-list";
 import { DataTable } from "./data-table";
 
 const MAX_DEPTH = 32;
@@ -265,31 +264,6 @@ function ListImpl(props: ImplProps) {
     <View style={{ gap: 8, alignItems: align }}>
       <Children {...props} />
     </View>
-  );
-}
-
-function ReorderableListImpl({ component, scope, depth, ancestry }: ImplProps) {
-  const { data, setValue } = useSurface();
-  const template = listTemplateSchema.safeParse(component.children);
-  if (!template.success) return <Placeholder text="ReorderableList requires a list template" />;
-  const { componentId, path } = template.data;
-  const absolute = joinPath(scope.scope, path);
-  const items = getAt(data, absolute);
-  if (!Array.isArray(items)) return null;
-  return (
-    <ReorderableList
-      key={absolute}
-      items={items as Json[]}
-      onReorder={(ordered) => setValue(absolute, ordered)}
-      renderItem={(index) => (
-        <Node
-          id={componentId}
-          scope={{ ...scope, scope: `${absolute === "/" ? "" : absolute}/${index}`, index }}
-          depth={depth}
-          ancestry={ancestry}
-        />
-      )}
-    />
   );
 }
 
@@ -801,6 +775,5 @@ const IMPLEMENTATIONS: Record<string, (props: ImplProps) => ReactNode> = {
 };
 
 const EXTENDED_IMPLEMENTATIONS: Record<string, (props: ImplProps) => ReactNode> = {
-  ReorderableList: ReorderableListImpl,
   DataTable,
 };

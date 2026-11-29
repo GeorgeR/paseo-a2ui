@@ -23,8 +23,8 @@ Agents can update an interface they rendered earlier, including after a daemon o
 
 ## Limits
 
-- Supports the A2UI basic catalog and the bundled extended catalog. Set `createSurface.catalogId` to `urn:paseo:a2ui:catalog:extended:v1` to use `DataTable` and `ReorderableList` alongside the basic widgets. The renderer uses these two bundled catalogs.
-- `DataTable` displays keyed rows with sortable columns, optional search, and optional paging. `ReorderableList` writes the reordered array to the local data model. A submit button can send the new order in its action context.
+- Supports the A2UI basic catalog and a bundled extended catalog. Set `createSurface.catalogId` to `urn:paseo:a2ui:catalog:extended:v1` to use `DataTable` alongside the basic widgets.
+- `DataTable` displays keyed rows with sortable columns, optional search, and optional paging.
 - `callRendererFunction` and agent-side functions are outside the supported protocol subset.
 - On phones, Paseo opens a side panel on long horizontal swipes, so dragging a slider far can open the panel. Sliders have minus and plus buttons, and tapping the track sets the value directly.
 - Video and audio components open the URL instead of playing inline.

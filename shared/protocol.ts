@@ -190,11 +190,7 @@ function checkStructure(surface: SurfaceSnapshot): string[] {
     warnings.push(`${s}: no component with id "root" yet, so nothing renders.`);
   }
   for (const component of Object.values(surface.components)) {
-    if (component.component === "ReorderableList" && surface.catalogId === EXTENDED_CATALOG_ID) {
-      if (!listTemplateSchema.safeParse(component.children).success) {
-        warnings.push(`${s}: ReorderableList "${component.id}" requires children with a componentId and data path.`);
-      }
-    } else if (component.component === "DataTable" && surface.catalogId === EXTENDED_CATALOG_ID) {
+    if (component.component === "DataTable" && surface.catalogId === EXTENDED_CATALOG_ID) {
       if (component.columns === undefined || component.rows === undefined) {
         warnings.push(`${s}: DataTable "${component.id}" requires columns and rows.`);
       }
@@ -226,8 +222,6 @@ function checkStructure(surface: SurfaceSnapshot): string[] {
   }
   return warnings;
 }
-
-export const listTemplateSchema = z.object({ componentId: z.string().min(1), path: z.string().min(1) });
 
 /** Literal patterns of every `regex` call anywhere inside a component. */
 function regexPatterns(value: unknown, found: string[] = []): string[] {
