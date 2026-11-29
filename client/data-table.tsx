@@ -31,6 +31,8 @@ export function DataTable({ component, scope }: { component: A2uiComponent; scop
   const pages = Math.max(1, Math.ceil(visible.length / size));
   const current = Math.min(page, pages - 1);
   const rowStyle: ViewStyle = { flexDirection: "row", borderBottomWidth: 1, borderColor: border };
+  // Keep column widths independent of text length and cell padding.
+  const columnStyle: ViewStyle = { width: `${100 / columns.data.length}%`, flexShrink: 0 };
 
   return (
     <View style={{ borderWidth: 1, borderColor: border, borderRadius: 12, backgroundColor: surface1, overflow: "hidden" }}>
@@ -51,8 +53,9 @@ export function DataTable({ component, scope }: { component: A2uiComponent; scop
             {columns.data.map(({ key, label, align }, index) => {
               const active = sort?.key === key;
               const direction = active ? (sort.descending ? "descending" : "ascending") : undefined;
+              const arrow = direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "";
               return (
-                <View role="columnheader" key={index} style={{ flex: 1 }}>
+                <View role="columnheader" key={index} style={columnStyle}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Sort by ${label}${direction ? `, sorted ${direction}` : ""}`}
@@ -60,7 +63,7 @@ export function DataTable({ component, scope }: { component: A2uiComponent; scop
                     style={[cell, { minHeight: 44 }]}
                   >
                     <Text style={{ color: foreground, fontWeight: "600", textAlign: align }}>
-                      {label}{direction === "ascending" ? " ↑" : direction === "descending" ? " ↓" : ""}
+                      {arrow && align === "right" ? `${arrow} ${label}` : arrow ? `${label} ${arrow}` : label}
                     </Text>
                   </Pressable>
                 </View>
@@ -70,8 +73,10 @@ export function DataTable({ component, scope }: { component: A2uiComponent; scop
           {visible.slice(current * size, (current + 1) * size).map((row, index) => (
             <View role="row" key={index} style={rowStyle}>
               {columns.data.map(({ key, align }, column) => (
-                <View role="cell" key={column} style={cell}>
-                  <Text selectable style={{ color: foreground, textAlign: align }}>{String(tableCell(row, key) ?? "")}</Text>
+                <View role="cell" key={column} style={columnStyle}>
+                  <View style={cell}>
+                    <Text selectable style={{ color: foreground, textAlign: align }}>{String(tableCell(row, key) ?? "")}</Text>
+                  </View>
                 </View>
               ))}
             </View>
