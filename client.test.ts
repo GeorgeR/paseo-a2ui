@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isRenderToolName, transformRenderToolCall } from "./client/transform";
-import { visibleTableRows } from "./shared/data-table";
+import { tableCell, visibleTableRows } from "./shared/data-table";
 import { materialise, rebase, withEdit, type LocalData } from "./shared/local-data";
 
 it("filters visible columns and sorts numeric cells without changing the source order", () => {
@@ -13,6 +13,8 @@ it("filters visible columns and sorts numeric cells without changing the source 
   expect(visibleTableRows(rows, columns, "BETA", null)).toEqual([rows[1]]);
   expect(visibleTableRows(rows, columns, "", { key: "value", descending: false })).toEqual([rows[1], rows[0], rows[2]]);
   expect(rows.map(({ name }) => name)).toEqual(["Alpha", "Beta", "Gamma"]);
+  expect(visibleTableRows(rows, columns, "", { key: "value", descending: false }).map((row) => rows.findIndex((original) => original === row))).toEqual([1, 0, 2]);
+  expect(tableCell(Object.create({ inherited: "hidden" }), "inherited")).toBeUndefined();
 });
 
 describe("local data", () => {

@@ -2,23 +2,30 @@ import { Icon, ScrollView, TextInput } from "@getpaseo/plugin/client/ui";
 import { useState } from "react";
 import { Pressable, Text, View, type ViewStyle } from "react-native";
 import { tableCell, tableColumns, tableRows, visibleTableRows, type TableSort } from "../shared/data-table";
-import { toText, tryResolve, type EvalScope } from "../shared/expr";
+import { isBinding, toText, tryResolve, type EvalScope } from "../shared/expr";
 import type { A2uiComponent } from "../shared/protocol";
 import { useSurface } from "./context";
 
 const cell: ViewStyle = { flex: 1, paddingHorizontal: 12, paddingVertical: 10, justifyContent: "center" };
 
 export function DataTable({ component, scope }: { component: A2uiComponent; scope: EvalScope }) {
-  const { theme } = useSurface();
+  const { theme, layout } = useSurface();
   const [sort, setSort] = useState<TableSort | null>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const resolved = (value: unknown) => tryResolve(value, scope);
-  const columns = tableColumns.safeParse(resolved(component.columns));
-  const rows = tableRows.safeParse(resolved(component.rows));
+  const columnValue = resolved(component.columns);
+  const rowValue = resolved(component.rows);
+  const columns = tableColumns.safeParse(columnValue);
+  const rows = tableRows.safeParse(rowValue);
   const { foreground, foregroundMuted, border, surface1, surface2 } = theme.colors;
-  if (!columns.success || !rows.success) {
+  const waitingColumns = isBinding(component.columns) && columnValue === undefined;
+  const waitingRows = isBinding(component.rows) && rowValue === undefined;
+  if ((!columns.success && !waitingColumns) || (!rows.success && !waitingRows)) {
     return <Text style={{ color: foregroundMuted }}>DataTable requires keyed columns and rows.</Text>;
+  }
+  if (!columns.success || !rows.success) {
+    return <Text role="status" accessibilityLiveRegion="polite" style={{ color: foregroundMuted }}>Loading table…</Text>;
   }
 
   const title = toText(resolved(component.title));
@@ -47,15 +54,15 @@ export function DataTable({ component, scope }: { component: A2uiComponent; scop
           style={{ margin: 8, padding: 8, borderWidth: 1, borderColor: border, borderRadius: 6, color: foreground }}
         />
       )}
-      <ScrollView horizontal style={{ flexGrow: 0 }} contentContainerStyle={{ flexGrow: 1 }}>
-        <View role="table" accessibilityLabel={title || undefined} style={{ flexGrow: 1, minWidth: columns.data.length * 120 }}>
-          <View role="row" style={[rowStyle, { backgroundColor: surface2 }]}>
+      {(() => {
+        const table = <View role="table" accessibilityLabel={title || undefined} style={{ flexGrow: 1, minWidth: layout.compact ? 0 : columns.data.length * 120 }}>
+          <View role="row" style={[rowStyle, { backgroundColor: surface2, flexDirection: layout.compact ? "column" : "row" }]}>
             {columns.data.map(({ key, label, align }, index) => {
               const active = sort?.key === key;
               const direction = active ? (sort.descending ? "descending" : "ascending") : undefined;
               const arrow = direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "";
               return (
-                <View role="columnheader" key={index} style={columnStyle}>
+                <View role="columnheader" key={index} style={layout.compact ? undefined : columnStyle}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Sort by ${label}${direction ? `, sorted ${direction}` : ""}`}
@@ -70,19 +77,21 @@ export function DataTable({ component, scope }: { component: A2uiComponent; scop
               );
             })}
           </View>
-          {visible.slice(current * size, (current + 1) * size).map((row, index) => (
-            <View role="row" key={index} style={rowStyle}>
-              {columns.data.map(({ key, align }, column) => (
-                <View role="cell" key={column} style={columnStyle}>
+          {visible.slice(current * size, (current + 1) * size).map((row) => (
+            <View role="row" key={rows.data.indexOf(row)} style={[rowStyle, layout.compact && { flexDirection: "column" }]}>
+              {columns.data.map(({ key, label, align }, column) => (
+                <View role="cell" key={column} style={layout.compact ? undefined : columnStyle}>
                   <View style={cell}>
+                    {layout.compact && <Text style={{ color: foregroundMuted, fontWeight: "600" }}>{label}</Text>}
                     <Text selectable style={{ color: foreground, textAlign: align }}>{String(tableCell(row, key) ?? "")}</Text>
                   </View>
                 </View>
               ))}
             </View>
           ))}
-        </View>
-      </ScrollView>
+        </View>;
+        return layout.compact ? table : <ScrollView horizontal style={{ flexGrow: 0 }} contentContainerStyle={{ flexGrow: 1 }}>{table}</ScrollView>;
+      })()}
       {visible.length === 0 && (
         <Text role="status" accessibilityLiveRegion="polite" style={{ color: foregroundMuted, padding: 12 }}>
           {searchable && query.trim() ? "No matching rows" : "No rows"}

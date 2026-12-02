@@ -14,6 +14,17 @@ it("accepts DataTable alongside basic widgets on an extended surface", () => {
   expect(applyMessages(new Map(), [{ createSurface }]).warnings).toHaveLength(1);
 });
 
+it("warns about invalid literal tables while allowing deferred bindings", () => {
+  const warnings = (props: Record<string, unknown>, catalogId = EXTENDED_CATALOG_ID) => {
+    const message = messageSchema.parse({ createSurface: { surfaceId: "s", catalogId, components: [{ id: "root", component: "DataTable", ...props }] } });
+    return applyMessages(new Map(), [message]).warnings.join("\n");
+  };
+  expect(warnings({ columns: [], rows: "bad", pageSize: 0 })).toMatch(/invalid columns[\s\S]*invalid rows[\s\S]*pageSize/);
+  expect(warnings({ columns: [{ key: "x", label: { "@path": "/label" } }], rows: [] })).toMatch(/invalid columns/);
+  expect(warnings({ columns: { "@path": "/columns" }, rows: { "@path": "/rows" }, pageSize: { "@path": "/size" } })).toBe("");
+  expect(warnings({ columns: [], rows: [] }, "wrong")).toContain(EXTENDED_CATALOG_ID);
+});
+
 const data = {
   user: { name: "Ada", email: "ada@example.com" },
   items: [{ title: "One", price: 1234.5 }, { title: "Two", price: 2 }],

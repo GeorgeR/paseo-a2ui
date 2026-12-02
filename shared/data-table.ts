@@ -12,7 +12,7 @@ type Column = z.infer<typeof tableColumns>[number];
 export type TableSort = { key: string; descending: boolean };
 
 export function tableCell(row: Row, key: string): string | number | boolean | undefined {
-  if (!Object.hasOwn(row, key)) return undefined;
+  if (!Object.prototype.hasOwnProperty.call(row, key)) return undefined;
   const value = row[key];
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return value;
   return undefined;

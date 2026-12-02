@@ -38,8 +38,9 @@ export function Node({ id, scope, depth, ancestry }: NodeProps) {
     return <Placeholder text={`Skipped ${id}: nesting too deep or cyclic`} />;
   }
   const next = { scope, depth: depth + 1, ancestry: [...ancestry, id] };
-  const Impl = (snapshot.catalogId === EXTENDED_CATALOG_ID && EXTENDED_IMPLEMENTATIONS[component.component])
-    || IMPLEMENTATIONS[component.component];
+  const type = component.component;
+  const Impl = (snapshot.catalogId === EXTENDED_CATALOG_ID && Object.prototype.hasOwnProperty.call(EXTENDED_IMPLEMENTATIONS, type) && EXTENDED_IMPLEMENTATIONS[type])
+    || (Object.prototype.hasOwnProperty.call(IMPLEMENTATIONS, type) && IMPLEMENTATIONS[type]);
   const body = Impl ? (
     <Impl component={component} {...next} />
   ) : (
