@@ -6,7 +6,23 @@ import { isBinding, toText, tryResolve, type EvalScope } from "../shared/expr";
 import type { A2uiComponent } from "../shared/protocol";
 import { useSurface } from "./context";
 
-const cell: ViewStyle = { flex: 1, paddingHorizontal: 12, paddingVertical: 10, justifyContent: "center" };
+const horizontalPadding = 12;
+const cell: ViewStyle = { flex: 1, paddingHorizontal: horizontalPadding, paddingVertical: 10, justifyContent: "center" };
+const minimumColumnWidth = 60;
+const maximumTextWidth = 300;
+
+// shortcut: character widths are estimates, replace with host text measurement when the SDK exposes it.
+function preferredTextWidth(text: string): number {
+  let widest = 0;
+  let line = 0;
+  for (const char of text) {
+    if (char === "\n" || char === "\r") line = 0;
+    else line += char.codePointAt(0)! >= 0x2e80 ? 14 : 8;
+    if (line >= maximumTextWidth) return maximumTextWidth;
+    widest = Math.max(widest, line);
+  }
+  return widest;
+}
 
 export function DataTable({ component, scope }: { component: A2uiComponent; scope: EvalScope }) {
   const { theme, layout } = useSurface();
@@ -38,8 +54,17 @@ export function DataTable({ component, scope }: { component: A2uiComponent; scop
   const pages = Math.max(1, Math.ceil(visible.length / size));
   const current = Math.min(page, pages - 1);
   const rowStyle: ViewStyle = { flexDirection: "row", borderBottomWidth: 1, borderColor: border };
-  // Keep column widths independent of text length and cell padding.
-  const columnStyle: ViewStyle = { width: `${100 / columns.data.length}%`, flexShrink: 0 };
+  const columnStyles: ViewStyle[] = layout.compact ? [] : columns.data.map(({ key, label }) => {
+    // Reserve room for either sort indicator and size from the full data set.
+    let textWidth = preferredTextWidth(`${label} ↑`);
+    for (const row of rows.data) {
+      if (textWidth >= maximumTextWidth) break;
+      textWidth = Math.max(textWidth, preferredTextWidth(String(tableCell(row, key) ?? "")));
+    }
+    const preferredWidth = Math.max(minimumColumnWidth, textWidth + horizontalPadding * 2);
+    return { flexBasis: preferredWidth, flexShrink: 1, minWidth: Math.min(preferredWidth, 120) };
+  });
+  const tableMinWidth = columnStyles.reduce((total, style) => total + Number(style.minWidth), 0);
 
   return (
     <View style={{ borderWidth: 1, borderColor: border, borderRadius: 12, backgroundColor: surface1, overflow: "hidden" }}>
@@ -55,14 +80,14 @@ export function DataTable({ component, scope }: { component: A2uiComponent; scop
         />
       )}
       {(() => {
-        const table = <View role="table" accessibilityLabel={title || undefined} style={{ flexGrow: 1, minWidth: layout.compact ? 0 : columns.data.length * 120 }}>
+        const table = <View role="table" accessibilityLabel={title || undefined} style={{ flexGrow: 1, minWidth: tableMinWidth }}>
           <View role="row" style={[rowStyle, { backgroundColor: surface2, flexDirection: layout.compact ? "column" : "row" }]}>
             {columns.data.map(({ key, label, align }, index) => {
               const active = sort?.key === key;
               const direction = active ? (sort.descending ? "descending" : "ascending") : undefined;
               const arrow = direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "";
               return (
-                <View role="columnheader" key={index} style={layout.compact ? undefined : columnStyle}>
+                <View role="columnheader" key={index} style={columnStyles[index]}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Sort by ${label}${direction ? `, sorted ${direction}` : ""}`}
@@ -80,7 +105,7 @@ export function DataTable({ component, scope }: { component: A2uiComponent; scop
           {visible.slice(current * size, (current + 1) * size).map((row) => (
             <View role="row" key={rows.data.indexOf(row)} style={[rowStyle, layout.compact && { flexDirection: "column" }]}>
               {columns.data.map(({ key, label, align }, column) => (
-                <View role="cell" key={column} style={layout.compact ? undefined : columnStyle}>
+                <View role="cell" key={column} style={columnStyles[column]}>
                   <View style={cell}>
                     {layout.compact && <Text style={{ color: foregroundMuted, fontWeight: "600" }}>{label}</Text>}
                     <Text selectable style={{ color: foreground, textAlign: align }}>{String(tableCell(row, key) ?? "")}</Text>

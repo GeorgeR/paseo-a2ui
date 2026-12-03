@@ -62,6 +62,30 @@ describe("DataTable rendering", () => {
     useState.mockImplementationOnce(() => [1, vi.fn()]);
     expect(firstRow()?.key).toBe("0");
   });
+
+  it("fits short columns and keeps headers and cells aligned across pages", () => {
+    surface.layout.compact = false;
+    try {
+      const component = {
+        id: "root", component: "DataTable", pageSize: 1,
+        columns: [{ key: "id", label: "ID" }, { key: "notes", label: "Notes" }],
+        rows: [{ id: 1, notes: "Short" }, { id: 2, notes: "A longer explanation that should wrap when space is limited." }],
+      };
+      const render = () => elements(DataTable({ component, scope }));
+      const styles = (tree: ReturnType<typeof render>, role: string) =>
+        tree.filter((element) => element.props.role === role).map((element) => element.props.style);
+      const first = render();
+      const widths = styles(first, "columnheader");
+      expect(widths).toMatchObject([{ flexBasis: 60 }, { flexBasis: 324 }]);
+      expect(styles(first, "cell")).toEqual(widths);
+      useState.mockImplementationOnce((value) => [value, vi.fn()]);
+      useState.mockImplementationOnce((value) => [value, vi.fn()]);
+      useState.mockImplementationOnce(() => [1, vi.fn()]);
+      expect(styles(render(), "cell")).toEqual(widths);
+    } finally {
+      surface.layout.compact = true;
+    }
+  });
 });
 
 it.each([BASIC_CATALOG_ID, EXTENDED_CATALOG_ID])("shows a placeholder for inherited component names in %s", (catalogId) => {
